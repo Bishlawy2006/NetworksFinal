@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover lets the page use the whole screen on a notched phone (style.css adds the safe margins) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#00857c">
+  <title>Chat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Icons: one hidden sprite, used as <svg class="icon"><use href="#i-name"></use></svg>.
+       Inline on purpose: no icon font or CDN, so the page works on a network with no internet. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18 18 0 0 1 5.1-5.9M9.9 4.2A9.7 9.7 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  </svg>
+
+  <main id="join">
+    <form id="join-form">
+      <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,1 15,8.5 23,9 17,14.5 19,22.5 12,18 5,22.5 7,14.5 1,9 9,8.5" fill="#ff6a3d" stroke="#1b2a49" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <div class="brand">
+        <span class="sticker">Hello there</span>
+        <h1>chat!</h1>
+        <p class="lede">Log in, or register a new account on this network.</p>
+      </div>
+      <div class="join-card">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" maxlength="24" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <!-- autocapitalize/autocorrect off: a phone keyboard must not capitalise the first letter or add a space after the word, or the password typed at login differs from the one registered -->
+            <input id="password" type="password" maxlength="100" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+            <button id="toggle-password" class="icon-btn" type="button" aria-label="Show password">
+              <svg class="icon eye"><use href="#i-eye"></use></svg>
+              <svg class="icon eye-off"><use href="#i-eye-off"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <!-- The select is the real control (app.js reads it); the two chips below drive it. -->
+          <label for="protocol">Protocol</label>
+          <select id="protocol" class="sr-only">
+            <option value="A">A (JSON)</option>
+            <option value="B">B (Text)</option>
+          </select>
+          <div class="chips" role="group" aria-label="Protocol">
+            <button type="button" data-protocol="A" aria-pressed="true">A · JSON</button>
+            <button type="button" data-protocol="B" aria-pressed="false">B · TEXT</button>
+          </div>
+          <span class="hint">Both carry the same chat. This only changes the wire format.</span>
+        </div>
+        <p id="join-error" role="alert" hidden></p>
+      </div>
+      <div class="form-buttons join-buttons">
+        <!-- Log in is the form's submit button, so Enter logs in -->
+        <button id="login" type="submit">Log in</button>
+        <button id="register" class="secondary" type="button">Register</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- data-view says which screen is open (list, conversation, newgroup); style.css uses it -->
+  <main id="chat" data-view="list" hidden>
+    <header class="topbar">
+      <span id="me-avatar" class="avatar small" aria-hidden="true"></span>
+      <span class="who">
+        <span id="me"></span>
+        <span id="my-protocol" class="tag"></span>
+      </span>
+      <span class="header-end">
+        <span id="status" role="status"></span>
+        <button id="logout" class="icon-btn" type="button" aria-label="Log out" title="Log out">
+          <svg class="icon"><use href="#i-logout"></use></svg>
+        </button>
+      </span>
+    </header>
+    <div id="conn-banner" role="status" hidden></div>
+    <div id="replaced" hidden>
+      <span>This username was opened somewhere else.</span>
+      <button id="use-here" class="small" type="button">Use here</button>
+    </div>
+    <div id="chat-list">
+      <div id="chat-tools">
+        <h2>chats</h2>
+        <button id="new-group-button" class="small" type="button">
+          <svg class="icon"><use href="#i-plus"></use></svg>New group
+        </button>
+      </div>
+      <ul id="people" aria-label="Chats"></ul>
+    </div>
+    <form id="new-group" hidden>
+      <div class="bar">
+        <button id="group-cancel" class="ghost" type="button">
+          <svg class="icon"><use href="#i-back"></use></svg>Cancel
+        </button>
+        <span class="bar-title">New group</span>
+      </div>
+      <div class="form-body">
+        <div class="field">
+          <label for="group-name">Group name</label>
+          <input id="group-name" maxlength="40" autocomplete="off">
+        </div>
+        <fieldset>
+          <legend>Members (pick at least 2) <span id="selected-count"></span></legend>
+          <div id="group-members"></div>
+        </fieldset>
+        <p id="group-error" role="alert" hidden></p>
+        <button type="submit">Create group</button>
+      </div>
+    </form>
+    <section id="conversation" hidden>
+      <div id="conversation-bar" class="bar">
+        <button id="back" class="ghost" type="button" aria-label="Back to chats">
+          <svg class="icon"><use href="#i-back"></use></svg>
+        </button>
+        <span id="peer-avatar" class="avatar small" aria-hidden="true"></span>
+        <span class="peer-info">
+          <span id="peer"></span>
+          <span id="peer-members" hidden></span>
+        </span>
+      </div>
+      <div class="log-area">
+        <!-- one <ol class="messages"> per chat, created by app.js; only the open one is shown -->
+        <div id="logs"></div>
+        <button id="jump" class="small" type="button" hidden>
+          <svg class="icon"><use href="#i-down"></use></svg>
+          <span id="jump-label">Latest</span>
+          <span id="jump-count" hidden></span>
+        </button>
+      </div>
+      <form id="composer">
+        <textarea id="draft" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Message"></textarea>
+        <button type="submit" aria-label="Send"><svg class="icon"><use href="#i-send"></use></svg></button>
+      </form>
+    </section>
+  </main>
+
+  <!-- protocol.js first: app.js uses the window.Protocols it defines -->
+  <script src="protocol.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
