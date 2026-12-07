@@ -3,6 +3,4 @@ node_modules/
 *.log
 .DS_Store
 .vscode/
-project.pdf
-evaluation sheet.pdf
 data/
