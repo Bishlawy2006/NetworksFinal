@@ -25,8 +25,8 @@ The full design document (layers, protocols, features, performance) is in [`docs
 ## How to run
 
 ```bash
-git clone https://github.com/hanonmostafa10/networks.git
-cd networks
+git clone https://github.com/Bishlawy2006/NetworksFinal.git
+cd NetworksFinal
 npm install
 npm start
 ```
