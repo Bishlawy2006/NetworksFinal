@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benchmark</title>
+  <style>
+    /* Same colours as the chat page, light and dark */
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --text: #1c1f24;
+      --muted: #5f6773;
+      --border: #d9dde3;
+      --accent: #2456c7;
+      --on-accent: #ffffff;
+      --error: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171b;
+        --surface: #1d2126;
+        --text: #e8eaed;
+        --muted: #a0a8b3;
+        --border: #343a42;
+        --accent: #3a68d4;
+        --error: #f2867e;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1 { margin: 0; font-size: 22px; }
+    p { margin: 0; }
+    .muted { color: var(--muted); font-size: 14px; }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+    .wide { grid-column: 1 / -1; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select {
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 400;
+    }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      padding: 10px 16px;
+      background: var(--accent);
+      color: var(--on-accent);
+      border: 0;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #status[data-state="error"] { color: var(--error); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 14px; }
+    th, td { padding: 6px 8px; border: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+    td { font-variant-numeric: tabular-nums; }
+    textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Benchmark</h1>
+    <p class="muted">
+      Run this on the device you are measuring (e.g. a phone on the demo Wi-Fi), against a server
+      started with <code>npm run bench-server</code>, so test accounts stay out of the real chat.
+      All test clients run in this page, so every send and receive time comes from one clock.
+    </p>
+
+    <form id="config">
+      <label>Protocol
+        <select id="protocol"><option value="A">A (JSON)</option><option value="B">B (Text)</option></select>
+      </label>
+      <label>Mode
+        <select id="mode"><option value="direct">One-to-one</option><option value="group">Group</option></select>
+      </label>
+      <label>Clients
+        <input id="clients" type="number" min="2" max="50" value="2">
+      </label>
+      <label>Message size (bytes)
+        <input id="size" type="number" min="1" max="2000" value="100">
+      </label>
+      <label>Messages per client
+        <input id="count" type="number" min="10" max="500" value="30">
+      </label>
+      <label class="wide">Setup notes (device, network, distance to the Wi-Fi access point)
+        <input id="notes" placeholder="e.g. Pixel 7 on laptop hotspot, 1 m from laptop">
+      </label>
+      <div class="buttons wide">
+        <button id="run" type="submit">Run once</button>
+        <button id="run-plan" class="secondary" type="button">Run full plan</button>
+        <button id="copy" class="secondary" type="button">Copy as Markdown</button>
+        <button id="download" class="secondary" type="button">Download CSV</button>
+        <button id="clear" class="secondary" type="button">Clear results</button>
+      </div>
+    </form>
+
+    <p id="status" role="status" class="muted">Ready.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Protocol</th><th>Mode</th><th>Clients</th><th>Size (B)</th><th>Samples</th>
+            <th>Avg ms</th><th>Median ms</th><th>p95 ms</th><th>Min ms</th><th>Max ms</th>
+            <th>Lost</th><th>Bytes/msg up</th><th>Bytes/msg down</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+
+    <textarea id="markdown" readonly hidden aria-label="Results as Markdown"></textarea>
+  </main>
+  <script src="protocol.js"></script>
+  <script src="bench.js"></script>
+</body>
+</html>
