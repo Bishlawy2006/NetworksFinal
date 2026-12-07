@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Server metrics</title>
+  <style>
+    /* Same colours as the chat page, light and dark */
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --text: #1c1f24;
+      --muted: #5f6773;
+      --border: #d9dde3;
+      --error: #b3261e;
+      --ok: #1e7e45;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171b;
+        --surface: #1d2126;
+        --text: #e8eaed;
+        --muted: #a0a8b3;
+        --border: #343a42;
+        --error: #f2867e;
+        --ok: #55c283;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 24px 0 8px; font-size: 16px; color: var(--muted); }
+    #updated { margin: 0; color: var(--muted); font-size: 14px; }
+    #updated[data-state="ok"]::before { content: "● "; color: var(--ok); }
+    #updated[data-state="error"] { color: var(--error); }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .tile {
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .tile .label { font-size: 13px; color: var(--muted); }
+    .tile .value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tile .unit { font-size: 14px; color: var(--muted); font-weight: 400; }
+    #online { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+    #online li {
+      padding: 4px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+    #online:empty::before { content: "Nobody logged in"; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Server metrics</h1>
+    <p id="updated" role="status">Loading…</p>
+
+    <h2>Connections</h2>
+    <div class="tiles">
+      <div class="tile"><div class="label">Active connections</div><div class="value" id="open">–</div></div>
+      <div class="tile"><div class="label">Logged in</div><div class="value" id="joined">–</div></div>
+      <div class="tile"><div class="label">Protocol A / B</div><div class="value" id="protocols">–</div></div>
+      <div class="tile"><div class="label">Avg latency (ping)</div><div class="value"><span id="rtt">–</span> <span class="unit">ms</span></div></div>
+    </div>
+    <h2>Online users</h2>
+    <ul id="online"></ul>
+
+    <h2>Traffic</h2>
+    <div class="tiles">
+      <div class="tile"><div class="label">Messages / s (10 s avg)</div><div class="value" id="msg-rate">–</div></div>
+      <div class="tile"><div class="label">Messages, last minute</div><div class="value" id="msg-minute">–</div></div>
+      <div class="tile"><div class="label">Messages, total</div><div class="value" id="msg-total">–</div></div>
+      <div class="tile"><div class="label">Bytes in / s</div><div class="value" id="bytes-in">–</div></div>
+      <div class="tile"><div class="label">Bytes out / s</div><div class="value" id="bytes-out">–</div></div>
+      <div class="tile"><div class="label">Uptime</div><div class="value" id="uptime">–</div></div>
+    </div>
+  </main>
+  <script src="metrics.js"></script>
+</body>
+</html>
